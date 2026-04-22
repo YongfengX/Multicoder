@@ -26,8 +26,14 @@ WRITE_FILE = {
         "parameters": {
             "type": "object",
             "properties": {
-                "path": {"type": "string"},
-                "content": {"type": "string"},
+                "path": {
+                    "type": "string",
+                    "description": "Relative path from project root.",
+                },
+                "content": {
+                    "type": "string",
+                    "description": "File contents to write.",
+                },
             },
             "required": ["path", "content"],
         },
@@ -42,9 +48,18 @@ EDIT_FILE = {
         "parameters": {
             "type": "object",
             "properties": {
-                "path": {"type": "string"},
-                "old_string": {"type": "string"},
-                "new_string": {"type": "string"},
+                "path": {
+                    "type": "string",
+                    "description": "Relative path from project root.",
+                },
+                "old_string": {
+                    "type": "string",
+                    "description": "String to find and replace. Must appear exactly once in the file.",
+                },
+                "new_string": {
+                    "type": "string",
+                    "description": "Replacement string.",
+                },
             },
             "required": ["path", "old_string", "new_string"],
         },
