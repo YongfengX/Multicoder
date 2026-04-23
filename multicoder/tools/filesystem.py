@@ -35,3 +35,19 @@ def write_file(path: str, content: str) -> str:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(content)
     return f"Wrote {len(content)} chars to {path}"
+
+
+def edit_file(path: str, old_string: str, new_string: str) -> str:
+    p = _safe_path(path)
+    if not p.is_file():
+        raise ToolError(f"Not a file: {path}")
+    text = p.read_text()
+    count = text.count(old_string)
+    if count == 0:
+        raise ToolError(f"old_string not found in {path}")
+    if count > 1:
+        raise ToolError(
+            f"old_string appears {count} times in {path}; must be unique"
+        )
+    p.write_text(text.replace(old_string, new_string))
+    return f"Edited {path}"

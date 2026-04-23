@@ -92,3 +92,30 @@ def test_write_file_rejects_escape(project_root):
     _, fs = project_root
     with pytest.raises(fs.ToolError, match="escapes project directory"):
         fs.write_file("../x.txt", "bad")
+
+
+def test_edit_file_replaces_unique_match(project_root):
+    root, fs = project_root
+    (root / "f.txt").write_text("alpha beta gamma")
+    fs.edit_file("f.txt", "beta", "BETA")
+    assert (root / "f.txt").read_text() == "alpha BETA gamma"
+
+
+def test_edit_file_rejects_no_match(project_root):
+    root, fs = project_root
+    (root / "f.txt").write_text("hello")
+    with pytest.raises(fs.ToolError, match="not found"):
+        fs.edit_file("f.txt", "missing", "x")
+
+
+def test_edit_file_rejects_multiple_matches(project_root):
+    root, fs = project_root
+    (root / "f.txt").write_text("x x x")
+    with pytest.raises(fs.ToolError, match="appears 3 times"):
+        fs.edit_file("f.txt", "x", "y")
+
+
+def test_edit_file_rejects_missing_file(project_root):
+    _, fs = project_root
+    with pytest.raises(fs.ToolError, match="Not a file"):
+        fs.edit_file("missing.txt", "a", "b")
