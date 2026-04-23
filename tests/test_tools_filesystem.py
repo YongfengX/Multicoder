@@ -119,3 +119,37 @@ def test_edit_file_rejects_missing_file(project_root):
     _, fs = project_root
     with pytest.raises(fs.ToolError, match="Not a file"):
         fs.edit_file("missing.txt", "a", "b")
+
+
+def test_list_directory_returns_entries(project_root):
+    root, fs = project_root
+    (root / "a.txt").write_text("")
+    (root / "sub").mkdir()
+    entries = fs.list_directory(".")
+    assert {"name": "a.txt", "type": "file"} in entries
+    assert {"name": "sub", "type": "dir"} in entries
+
+
+def test_list_directory_default_path(project_root):
+    root, fs = project_root
+    (root / "x").write_text("")
+    # No argument == current directory (project root).
+    entries = fs.list_directory()
+    names = [e["name"] for e in entries]
+    assert "x" in names
+
+
+def test_list_directory_rejects_file(project_root):
+    root, fs = project_root
+    (root / "f.txt").write_text("")
+    with pytest.raises(fs.ToolError, match="Not a directory"):
+        fs.list_directory("f.txt")
+
+
+def test_list_directory_sorted(project_root):
+    root, fs = project_root
+    for name in ["c", "a", "b"]:
+        (root / name).write_text("")
+    entries = fs.list_directory(".")
+    names = [e["name"] for e in entries]
+    assert names == sorted(names)

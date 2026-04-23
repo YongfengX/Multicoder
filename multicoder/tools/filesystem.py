@@ -51,3 +51,13 @@ def edit_file(path: str, old_string: str, new_string: str) -> str:
         )
     p.write_text(text.replace(old_string, new_string))
     return f"Edited {path}"
+
+
+def list_directory(path: str = ".") -> list[dict]:
+    p = _safe_path(path)
+    if not p.is_dir():
+        raise ToolError(f"Not a directory: {path}")
+    return [
+        {"name": entry.name, "type": "dir" if entry.is_dir() else "file"}
+        for entry in sorted(p.iterdir())
+    ]
