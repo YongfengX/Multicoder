@@ -153,3 +153,52 @@ def test_list_directory_sorted(project_root):
     entries = fs.list_directory(".")
     names = [e["name"] for e in entries]
     assert names == sorted(names)
+
+
+def test_execute_tool_read_file(project_root):
+    root, fs = project_root
+    (root / "a.txt").write_text("hello")
+    assert fs.execute_tool("read_file", {"path": "a.txt"}) == "hello"
+
+
+def test_execute_tool_list_directory_returns_json(project_root):
+    import json
+    root, fs = project_root
+    (root / "a").write_text("")
+    out = fs.execute_tool("list_directory", {"path": "."})
+    parsed = json.loads(out)
+    assert any(e["name"] == "a" for e in parsed)
+
+
+def test_execute_tool_unknown_tool_returns_error(project_root):
+    _, fs = project_root
+    out = fs.execute_tool("nope", {})
+    assert out.startswith("ERROR:")
+    assert "unknown tool" in out
+
+
+def test_execute_tool_bad_args_returns_error(project_root):
+    _, fs = project_root
+    out = fs.execute_tool("read_file", {"wrong_arg": "x"})
+    assert out.startswith("ERROR:")
+
+
+def test_execute_tool_tool_error_stringified(project_root):
+    _, fs = project_root
+    out = fs.execute_tool("read_file", {"path": "../escape"})
+    assert out.startswith("ERROR:")
+    assert "escapes project directory" in out
+
+
+def test_execute_tool_never_raises(project_root):
+    _, fs = project_root
+    # Trigger every failure path we know of; none should raise.
+    for call in [
+        ("read_file", {"path": "nope"}),
+        ("write_file", {"path": "../x", "content": "y"}),
+        ("edit_file", {"path": "missing", "old_string": "a", "new_string": "b"}),
+        ("list_directory", {"path": "../.."}),
+        ("ghost", {}),
+    ]:
+        result = fs.execute_tool(*call)
+        assert isinstance(result, str)

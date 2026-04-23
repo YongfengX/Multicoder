@@ -61,3 +61,31 @@ def list_directory(path: str = ".") -> list[dict]:
         {"name": entry.name, "type": "dir" if entry.is_dir() else "file"}
         for entry in sorted(p.iterdir())
     ]
+
+
+import json as _json
+
+_DISPATCH = {
+    "read_file": read_file,
+    "write_file": write_file,
+    "edit_file": edit_file,
+    "list_directory": list_directory,
+}
+
+
+def execute_tool(name: str, args: dict) -> str:
+    """Dispatch a tool call. Never raises — all errors become string results."""
+    fn = _DISPATCH.get(name)
+    if fn is None:
+        return f"ERROR: unknown tool '{name}'"
+    try:
+        result = fn(**args)
+    except ToolError as e:
+        return f"ERROR: {e}"
+    except TypeError as e:
+        return f"ERROR: bad arguments: {e}"
+    except Exception as e:  # noqa: BLE001
+        return f"ERROR: {type(e).__name__}: {e}"
+    if isinstance(result, str):
+        return result
+    return _json.dumps(result)
