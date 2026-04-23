@@ -28,3 +28,10 @@ def read_file(path: str) -> str:
     if not p.is_file():
         raise ToolError(f"Not a file: {path}")
     return p.read_text()
+
+
+def write_file(path: str, content: str) -> str:
+    p = _safe_path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(content)
+    return f"Wrote {len(content)} chars to {path}"

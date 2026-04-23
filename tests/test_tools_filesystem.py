@@ -66,3 +66,29 @@ def test_read_file_rejects_escape(project_root):
     _, fs = project_root
     with pytest.raises(fs.ToolError, match="escapes project directory"):
         fs.read_file("../x")
+
+
+def test_write_file_creates_new(project_root):
+    root, fs = project_root
+    result = fs.write_file("out.txt", "body")
+    assert (root / "out.txt").read_text() == "body"
+    assert "Wrote" in result
+
+
+def test_write_file_overwrites_existing(project_root):
+    root, fs = project_root
+    (root / "o.txt").write_text("old")
+    fs.write_file("o.txt", "new")
+    assert (root / "o.txt").read_text() == "new"
+
+
+def test_write_file_creates_parent_dirs(project_root):
+    root, fs = project_root
+    fs.write_file("a/b/c.txt", "x")
+    assert (root / "a" / "b" / "c.txt").read_text() == "x"
+
+
+def test_write_file_rejects_escape(project_root):
+    _, fs = project_root
+    with pytest.raises(fs.ToolError, match="escapes project directory"):
+        fs.write_file("../x.txt", "bad")
