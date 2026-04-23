@@ -41,3 +41,28 @@ def test_safe_path_rejects_symlink_escape(project_root):
     link.symlink_to(outside)
     with pytest.raises(fs.ToolError, match="escapes project directory"):
         fs._safe_path("escape/foo.txt")
+
+
+def test_read_file_returns_contents(project_root):
+    root, fs = project_root
+    (root / "hello.txt").write_text("hi there")
+    assert fs.read_file("hello.txt") == "hi there"
+
+
+def test_read_file_missing(project_root):
+    _, fs = project_root
+    with pytest.raises(fs.ToolError, match="Not a file"):
+        fs.read_file("missing.txt")
+
+
+def test_read_file_rejects_directory(project_root):
+    root, fs = project_root
+    (root / "subdir").mkdir()
+    with pytest.raises(fs.ToolError, match="Not a file"):
+        fs.read_file("subdir")
+
+
+def test_read_file_rejects_escape(project_root):
+    _, fs = project_root
+    with pytest.raises(fs.ToolError, match="escapes project directory"):
+        fs.read_file("../x")

@@ -21,3 +21,10 @@ def _safe_path(rel_path: str) -> Path:
     except ValueError:
         raise ToolError(f"Path '{rel_path}' escapes project directory")
     return candidate
+
+
+def read_file(path: str) -> str:
+    p = _safe_path(path)
+    if not p.is_file():
+        raise ToolError(f"Not a file: {path}")
+    return p.read_text()
