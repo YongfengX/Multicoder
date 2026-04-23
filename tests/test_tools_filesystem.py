@@ -1,0 +1,43 @@
+import os
+import tempfile
+from pathlib import Path
+import pytest
+
+
+@pytest.fixture
+def project_root(tmp_path, monkeypatch):
+    """Reimport filesystem with tmp_path as the fixed PROJECT_ROOT."""
+    monkeypatch.chdir(tmp_path)
+    # Force re-import so PROJECT_ROOT = Path.cwd().resolve() picks up tmp_path.
+    import importlib
+    import multicoder.tools.filesystem as fs
+    importlib.reload(fs)
+    return tmp_path, fs
+
+
+def test_safe_path_rejects_parent_traversal(project_root):
+    _, fs = project_root
+    with pytest.raises(fs.ToolError, match="escapes project directory"):
+        fs._safe_path("../outside.txt")
+
+
+def test_safe_path_rejects_absolute_outside(project_root):
+    _, fs = project_root
+    with pytest.raises(fs.ToolError, match="escapes project directory"):
+        fs._safe_path("/etc/passwd")
+
+
+def test_safe_path_accepts_relative_inside(project_root):
+    root, fs = project_root
+    (root / "a").mkdir()
+    p = fs._safe_path("a/b.txt")
+    assert p == (root / "a" / "b.txt").resolve()
+
+
+def test_safe_path_rejects_symlink_escape(project_root):
+    root, fs = project_root
+    outside = tempfile.mkdtemp()
+    link = root / "escape"
+    link.symlink_to(outside)
+    with pytest.raises(fs.ToolError, match="escapes project directory"):
+        fs._safe_path("escape/foo.txt")
