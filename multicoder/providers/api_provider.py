@@ -1,9 +1,12 @@
 import requests
 from pathlib import Path
+import json
+from ..tools.filesystem import execute_tool
 from .base import BaseProvider, ProviderError
 
 TRANSIENT_STATUS_CODES = {429, 500, 502, 503, 504}
 NON_TRANSIENT_STATUS_CODES = {400, 401, 403}
+MAX_ITERATIONS = 20
 
 
 class APIProvider(BaseProvider):
@@ -31,10 +34,49 @@ class APIProvider(BaseProvider):
         task_content = Path(task_file).read_text()
         messages = [{"role": "user", "content": task_content}]
 
-        # Single-turn path (preserved exactly).
-        msg = self._call_api(messages)
-        content = msg.get("content") or ""
-        Path(output_file).write_text(content)
+        if not self.tools:
+            msg = self._call_api(messages)
+            Path(output_file).write_text(msg.get("content") or "")
+            return
+
+        trace: list[dict] = []
+        for iteration in range(MAX_ITERATIONS):
+            msg = self._call_api(messages, tools=self.tools)
+            messages.append(msg)
+            trace.append({"iteration": iteration, "message": msg})
+
+            tool_calls = msg.get("tool_calls")
+            if not tool_calls:
+                Path(output_file).write_text(msg.get("content") or "")
+                Path(output_file + ".trace.json").write_text(
+                    json.dumps(trace, indent=2, default=str)
+                )
+                return
+
+            for call in tool_calls:
+                name = call["function"]["name"]
+                try:
+                    args = json.loads(call["function"]["arguments"] or "{}")
+                except json.JSONDecodeError as e:
+                    result = f"ERROR: invalid JSON arguments: {e}"
+                else:
+                    result = execute_tool(name, args)
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": call["id"],
+                    "content": result,
+                })
+                trace.append({
+                    "iteration": iteration,
+                    "tool": name,
+                    "args": call["function"].get("arguments"),
+                    "result": result[:500],
+                })
+
+        raise ProviderError(
+            f"Tool-calling loop exceeded {MAX_ITERATIONS} iterations",
+            transient=False,
+        )
 
     def _call_api(self, messages: list[dict], tools: list[dict] | None = None) -> dict:
         """POST to chat/completions and return the assistant message.
