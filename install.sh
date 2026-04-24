@@ -59,6 +59,9 @@ FILES=(
     "multicoder/providers/base.py"
     "multicoder/providers/cli_provider.py"
     "multicoder/providers/api_provider.py"
+    "multicoder/tools/__init__.py"
+    "multicoder/tools/schemas.py"
+    "multicoder/tools/filesystem.py"
     ".env.example"
     ".multicoder.json"
 )

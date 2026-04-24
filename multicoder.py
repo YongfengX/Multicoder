@@ -22,8 +22,15 @@ from multicoder.fallback import run_with_fallback
 from multicoder.session import Session
 
 
-def build_provider(provider_name: str, config: dict):
-    """Instantiate a provider from config."""
+def build_provider(provider_name: str, config: dict, task_type: str | None = None):
+    """Instantiate a provider from config.
+
+    For `type: "api"` providers, task_type selects the tool set exposed to the
+    model (CODE_TOOLS for code/default tasks, REVIEW_TOOLS for review).
+    If task_type is None, the provider is built in single-turn mode.
+    """
+    from multicoder.tools.schemas import get_tools_for_task
+
     pconfig = get_provider_config(config, provider_name)
     ptype = pconfig["type"]
 
@@ -40,11 +47,13 @@ def build_provider(provider_name: str, config: dict):
     elif ptype == "api":
         api_key_env = pconfig.get("api_key_env", "")
         api_key = os.environ.get(api_key_env)
+        tools = get_tools_for_task(task_type) if task_type else None
         return APIProvider(
             base_url=pconfig["base_url"],
             model=pconfig["model"],
             api_key=api_key,
-            timeout=pconfig.get("timeout", 120)
+            timeout=pconfig.get("timeout", 120),
+            tools=tools,
         )
     else:
         raise ConfigError(f"Unknown provider type: {ptype}")
@@ -57,9 +66,10 @@ def cmd_exec(args, config):
 
     providers = []
     skipped = []
+    task_type = args.task_type or "code"
     for name in chain_names:
         try:
-            providers.append((name, build_provider(name, config)))
+            providers.append((name, build_provider(name, config, task_type=task_type)))
         except (ProviderError, ConfigError) as e:
             skipped.append((name, str(e)))
 
